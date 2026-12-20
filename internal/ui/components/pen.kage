@@ -1,0 +1,43 @@
+// The brand mark's pen: one layer's coverage (image0) in ink that
+// deepens along the trail (Ink to Ink2), revealed behind a crisp pen
+// front travelling along the layer's own direction (AxisX, AxisY), as
+// if a pen were drawing the stroke. No paper, no bleed: the edge is
+// hard, bowed a little around the pen's path (CentreX, CentreY) like
+// a round nib, with a bright tip where the pen is.
+
+package main
+
+// Ink and Ink2 are the layer's colours at the trail's start and end;
+// Drawn how far the pen has travelled, from 0 to 1; Axis the direction
+// it travels; Centre a point on its path; Alpha the layer's strength.
+var Ink vec4
+var Ink2 vec4
+var Drawn float
+var AxisX float
+var AxisY float
+var CentreX float
+var CentreY float
+var Alpha float
+
+func Fragment(dst vec4, pos vec2) vec4 {
+	uv := pos / rectSize()
+	cover := image0Sample(uv * image0Size()).a
+	along := clamp(dot(uv-vec2(0.5, 0.5), vec2(AxisX, AxisY))+0.5, 0, 1)
+	// The front bows around the pen's path: the middle of the stroke
+	// leads, its edges trail a touch, like a round nib.
+	perp := dot(uv-vec2(CentreX, CentreY), vec2(-AxisY, AxisX))
+	front := Drawn*1.16 - 0.08 - (along + 1.8*perp*perp)
+	reached := 1.0
+	tip := 0.0
+	if Drawn < 1 {
+		// The edge is crisp but not pixel-hard: a few pixels of
+		// feather let the front glide between frames instead of
+		// stepping from pixel to pixel.
+		reached = smoothstep(-0.02, 0.02, front)
+		tip = 1 - smoothstep(0.012, 0.05, abs(front))
+	}
+	ink := mix(Ink, Ink2, along)
+	ink = mix(ink, vec4(0.85, 0.98, 1, 1), tip*0.45)
+	a := cover * max(reached, tip*0.9) * ink.a * Alpha
+	return vec4(ink.rgb*a, a)
+}

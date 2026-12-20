@@ -1,0 +1,27 @@
+# build
+/bin/
+/dist/
+/.mygo/
+/result*
+
+# fetched and generated binaries
+*.ttf
+*.otf
+*.bin
+/assets/*.png
+
+# go
+*.test
+*.out
+coverage.*
+/go.work
+/go.work.sum
+
+# local
+/.direnv/
+/.cache/
+/tmp/
+
+# editor and os
+.DS_Store
+*.sw[op]

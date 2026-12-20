@@ -1,0 +1,266 @@
+package window
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/caelyreth/incipit/internal/app/export"
+	"github.com/caelyreth/incipit/internal/app/themes"
+	"github.com/caelyreth/incipit/internal/editor/doc"
+	"github.com/caelyreth/incipit/internal/editor/profile"
+	"github.com/caelyreth/incipit/internal/ui/pdf"
+	"github.com/caelyreth/incipit/internal/ui/shell"
+	"github.com/caelyreth/incipit/locales"
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
+
+// A group exports as a folder of its sheets, its groups folders within,
+// each sheet read as it stands, open or not.
+func TestExportingAGroupWritesItsSheetsAndGroups(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	work := app.NewGroup("", shell.Last)
+	app.RenameGroup(work, "Work")
+	specs := app.NewGroup(work, shell.Last)
+	app.RenameGroup(specs, "Specs")
+	app.NewSheet(work, shell.Last)
+	nameActivePage(t, app, "Plan")
+	app.NewSheet(specs, shell.Last)
+	nameActivePage(t, app, "")
+
+	job, ok := app.exportJob("group:" + work)
+	if !ok || job.name != "Work" || job.sheets != 2 {
+		t.Fatalf("job = %+v, %v", job, ok)
+	}
+	if plan := job.folder.Sheets[0]; plan.Title != "Plan" || plan.Created.IsZero() || plan.Updated.IsZero() {
+		t.Fatalf("the sheet goes without its times: %+v", plan)
+	}
+	dir := t.TempDir()
+	plan, err := export.PlanFolder(dir, job.folder, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	top, err := plan.Write(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files []string
+	filepath.WalkDir(top, func(path string, d os.DirEntry, _ error) error {
+		if !d.IsDir() {
+			rel, _ := filepath.Rel(dir, path)
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	slices.Sort(files)
+	if want := []string{"Work/Plan.md", "Work/Specs/Untitled.md"}; !slices.Equal(files, want) {
+		t.Fatalf("files = %v, want %v", files, want)
+	}
+	if _, ok := app.exportJob("group:404"); ok {
+		t.Fatal("a group the library does not hold exports")
+	}
+}
+
+// As PDF, an export typesets each sheet as its page reads, even one that
+// holds nothing.
+func TestAnExportTypesetsSheetsAsPDF(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.exportPDF = true
+	typeset := app.exportTypeset()
+	if typeset == nil {
+		t.Fatal("no typesetter for PDF")
+	}
+	snap, err := profile.EmptyPage(1, 1, doc.NewInterner())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []*doc.Snapshot{snap, nil} {
+		out, pages, err := typeset(s, "Sheet")
+		if err != nil || pages != 1 || !bytes.HasPrefix(out, []byte("%PDF-")) {
+			t.Fatalf("%d pages, %d bytes: %v", pages, len(out), err)
+		}
+	}
+	app.exportPDF = false
+	if app.exportTypeset() != nil {
+		t.Fatal("Markdown is typeset")
+	}
+}
+
+// A PDF is previewed as its pages, as many as it has, each drawn as it
+// shows; paper chosen lays them out anew.
+func TestAnExportPreviewsItsPages(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.exportPDF = true
+	snap, err := profile.EmptyPage(1, 1, doc.NewInterner())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet := export.Sheet{Title: "Tide", Read: func() (*doc.Snapshot, error) { return snap, nil }}
+	job := &exportJob{name: "Tide", sheet: sheet, sheets: 1, dir: t.TempDir()}
+	app.exporting = job
+	plan, err := export.PlanSheet(job.dir, sheet, nil, app.exportTypeset())
+	if err != nil {
+		t.Fatal(err)
+	}
+	job.plan, job.shown = &plan, plan.Files[0].Path
+
+	tester := ui.NewTester(app.exportView, 880, 1200) // tall enough for a whole page
+	tester.Frame()
+	shown, ok := tester.Access(locales.ExportPage("1", "1"))
+	if !ok {
+		t.Fatalf("no page is shown: %v", tester.Texts())
+	}
+	if got, want := shown.Bounds.H/shown.Bounds.W, pdf.A4.Height/pdf.A4.Width; got < want-0.01 || got > want+0.01 {
+		t.Fatalf("the page is shown %+v, not as A4", shown.Bounds)
+	}
+	pages := job.pages
+	if pages == nil {
+		t.Fatal("no page is asked for")
+	}
+	for wait := time.Now().Add(10 * time.Second); pages.page(0, 300) == nil; time.Sleep(5 * time.Millisecond) {
+		if err := pages.failed(); err != nil || time.Now().After(wait) {
+			t.Fatalf("the page is not drawn: %v", err)
+		}
+	}
+
+	app.setExportPaper(pdf.Letter)
+	if app.exportPaper() != pdf.Letter || job.pages != nil || job.plan != nil {
+		t.Fatal("the paper chosen leaves the pages as they were")
+	}
+	l, err := app.exportLayout()(snap, "Tide")
+	if err != nil || l.Paper() != pdf.Letter {
+		t.Fatalf("laid out on %+v: %v", l.Paper(), err)
+	}
+}
+
+func TestExportPagesWakeRoutesThroughOnUI(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.exportPDF = true
+	snap, err := profile.EmptyPage(1, 1, doc.NewInterner())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet := export.Sheet{Title: "Tide", Read: func() (*doc.Snapshot, error) { return snap, nil }}
+	job := &exportJob{name: "Tide", sheet: sheet, sheets: 1, dir: t.TempDir()}
+	app.exporting = job
+	f := export.File{Kind: export.KindSheet, Path: "Tide.pdf", Sheet: sheet, Pages: 1}
+	pages := app.exportPages(job, f)
+	// Requesting a page and dropping while closing exercises wake() via onUI under -race.
+	pages.page(0, 200)
+	app.closing.Store(true)
+	job.dropPages()
+}
+
+// A PDF is dark ink on white paper whatever the theme, or in the light or
+// the dark theme chosen, to its pages' edges.
+func TestAnExportIsInTheColorsChosen(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.exportPDF = true
+	app.Product.Appearance.LightTheme, app.Product.Appearance.DarkTheme = "gruvbox-light", "nord"
+	snap, err := profile.EmptyPage(1, 1, doc.NewInterner())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for colors, id := range map[exportColors]string{colorsPrint: "", colorsLight: "gruvbox-light", colorsDark: "nord"} {
+		want := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+		if id != "" {
+			entry, _ := themes.Builtin(id)
+			want = color.RGBA(entry.Palette.Page)
+		}
+		app.setExportColors(colors)
+		l, err := app.exportLayout()(snap, "Tide")
+		if err != nil {
+			t.Fatal(err)
+		}
+		img := l.Image(0, 200)
+		// In the margin, and where the text stands.
+		for _, at := range []image.Point{{X: 2, Y: 2}, {X: 100, Y: 26}} {
+			if got := img.RGBAAt(at.X, at.Y); got != want {
+				t.Errorf("%q: %v is %v, not %v", id, at, got, want)
+			}
+		}
+	}
+}
+
+func TestExportSummaryReflectsPDFModeAndDefaultDirFallback(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := &exportJob{name: "Notes", sheets: 2}
+	app.exportPDF = false
+	if got := app.exportSummary(job); got != locales.ExportMarkdown()+" · "+locales.ExportReading(2) {
+		t.Fatalf("markdown summary = %q", got)
+	}
+	app.exportPDF = true
+	if got := app.exportSummary(job); got != locales.Pdf()+" · "+locales.ExportReading(2) {
+		t.Fatalf("pdf summary = %q", got)
+	}
+
+	docs := t.TempDir()
+	mygo.App.SetPath(mygo.PathDesktop, filepath.Join(t.TempDir(), "no-desktop"))
+	mygo.App.SetPath(mygo.PathDocuments, docs)
+	t.Cleanup(func() {
+		mygo.App.SetPath(mygo.PathDesktop, "")
+		mygo.App.SetPath(mygo.PathDocuments, "")
+	})
+	if got := defaultExportDir(); got != docs {
+		t.Fatalf("defaultExportDir = %q, want fallback %q", got, docs)
+	}
+}
+
+func TestExportViewBoundsWithLongFolderName(t *testing.T) {
+	app, err := NewAppState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	longDir := filepath.Join(t.TempDir(), "VeryLongUnbrokenExportDestinationFolderName")
+	longFolder := "VeryLongUnbrokenSubfolderNameForPreviewBoundsVerification"
+	app.exporting = &exportJob{
+		name:  "Work",
+		group: true,
+		dir:   longDir,
+		shown: longFolder,
+		plan: &export.Plan{
+			Files: []export.File{
+				{Path: longFolder, Kind: export.KindFolder, Sheets: 1},
+			},
+		},
+	}
+
+	tester := ui.NewTester(app.exportView, 900, 620)
+	tester.Frame()
+
+	place, ok := tester.Access(locales.ExportPlace())
+	if !ok || place.Bounds.W <= 0 || place.Bounds.X < 24 || place.Bounds.X+place.Bounds.W > 344 {
+		t.Fatalf("export-place button %+v (ok=%v) escaped files panel", place.Bounds, ok)
+	}
+	if !tester.HasText(locales.ExportFiles()) {
+		t.Fatalf("missing %q in export texts: %v", locales.ExportFiles(), tester.Texts())
+	}
+	metaRect, ok := tester.Find(locales.SheetsCount(1))
+	if !ok || metaRect.X < 356 || metaRect.X+metaRect.W > 900-24 {
+		t.Fatalf("preview folder meta %+v (ok=%v) escaped preview panel", metaRect, ok)
+	}
+}
