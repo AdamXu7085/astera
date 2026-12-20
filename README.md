@@ -4,11 +4,11 @@
 
 Astera 是一款安静、本地优先的 Markdown 写作应用。它不催促你，也不把界面填满：文字在中间，留白在周围，其余的都退后一步。
 
+![Astera 引导封面，笔绘星轨 / Onboarding cover, pen-drawn star trail](docs/screenshots/onboarding.png)
+
 ![Astera 主页，浅色 Catppuccin Latte / Home in light Catppuccin Latte](docs/screenshots/home-light.png)
 
 ![Astera 书桌，深色 Nord / Desk in dark Nord](docs/screenshots/desk-dark.png)
-
-![Astera 引导封面，笔绘星轨 / Onboarding cover, pen-drawn star trail](docs/screenshots/onboarding.png)
 
 ## 它是什么
 
