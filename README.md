@@ -44,7 +44,7 @@ go run ./cmd/astera
 
 ## 与 Incipit 的关系
 
-Astera 基于 [Incipit](https://github.com/caelyreth/incipit) 修改而来，保留上游的编辑器核心与数据格式兼容。界面、图标、品牌与多处交互为 Astera 自己的工作。Astera 不使用上游的更新源。
+Astera 基于 [Incipit](https://github.com/caelyreth/incipit) 修改而来，保留上游的编辑器核心与数据格式兼容。界面、图标、品牌与多处交互为 Astera 自己的工作。Astera 不使用上游的更新源。感谢原作者留下的地基。
 
 ## 许可证
 
@@ -94,7 +94,7 @@ go run ./cmd/astera
 
 ## Relationship to Incipit
 
-Astera is modified from [Incipit](https://github.com/caelyreth/incipit), keeping the upstream editor core and data-format compatibility. The interface, icon, brand, and much of the interaction work are Astera's own. Astera does not use the upstream update feed.
+Astera is modified from [Incipit](https://github.com/caelyreth/incipit), keeping the upstream editor core and data-format compatibility. The interface, icon, brand, and much of the interaction work are Astera's own. Astera does not use the upstream update feed. Thank you to the original author for the foundation.
 
 ## License
 
