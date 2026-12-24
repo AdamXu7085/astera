@@ -1,6 +1,9 @@
 package shell
 
 import (
+	"math"
+	"time"
+
 	"github.com/caelyreth/incipit/internal/ui/components"
 	"github.com/caelyreth/incipit/internal/ui/theme"
 	"github.com/caelyreth/incipit/locales"
@@ -99,22 +102,68 @@ func (s *State) ToggleField() {
 	s.ShowDesk()
 }
 
-// viewAt uses the same spring and quarter-point precision in both directions,
-// so opening and returning share their speed and settling behavior.
-func (s *State) viewAt(root ui.Element, w float32, animate bool) float32 {
+// viewFrameMax is the most scene time one frame may advance: two
+// frames at 60Hz. A frame that takes longer to build or present than
+// that — the field rebuilding beneath a fullscreen desk on the way
+// home — must not spend the whole transition unseen and flash
+// straight to the field; it advances this much and the spring
+// carries on from there.
+const viewFrameMax = 32 * time.Millisecond
+
+// viewAt is the scene's place between field (0) and desk (1), on a
+// critically damped spring of the scene's own duration, the same in
+// both directions so opening and returning share their speed and
+// settling. It steps on its own clock rather than a wall-clock
+// animation: each frame advances at most viewFrameMax, however long
+// the frame itself took, so a slow first frame cannot swallow the
+// shrink home. A fresh transition from rest also stands still for
+// its first frame, while the field builds beneath the opaque veil
+// (view.go), and only then starts moving — the clock starts after
+// that frame is presented, not before it is built.
+func (s *State) viewAt(c *ui.Context, w float32, animate bool) float32 {
 	target := float32(0)
 	if s.OnDesk() {
 		target = 1
 	}
-	at := target
-	if animate {
-		motion := ui.Animation{Spring: ui.SpringOptions{
-			Duration: components.MotionScene, Precision: 0.25 / float64(max(w, 1)),
-		}}
-		at = root.AnimateTo("view", target, motion)
+	now := c.Now()
+	s.viewHolding = false
+	if !animate {
+		s.view, s.viewVel, s.viewTarget, s.viewLast = target, 0, target, now
+		return target
 	}
-	s.view = at
-	return at
+	if s.viewLast.IsZero() {
+		s.viewLast = now
+	}
+	if target != s.viewTarget {
+		fresh := math.Abs(s.viewVel) < 0.01 && math.Abs(float64(s.view-(1-target))) < 0.001
+		s.viewTarget = target
+		if fresh {
+			s.viewHolding = true
+			s.viewLast = now
+			c.AnimationFrame()
+			return s.view
+		}
+	}
+	dt := min(max(now.Sub(s.viewLast), 0), viewFrameMax).Seconds()
+	s.viewLast = now
+	if dt > 0 && (s.view != target || s.viewVel != 0) {
+		// Critically damped, response MotionScene: omega is
+		// 2pi over the duration, as a spring's duration names it.
+		omega := 2 * math.Pi / components.MotionScene.Seconds()
+		d := float64(s.view - target)
+		decay := math.Exp(-omega * dt)
+		carry := s.viewVel + omega*d
+		s.view = target + float32((d+carry*dt)*decay)
+		s.viewVel = (s.viewVel - omega*carry*dt) * decay
+		precision := 0.25 / float64(max(w, 1))
+		if math.Abs(float64(s.view-target)) <= precision && math.Abs(s.viewVel) <= max(precision*omega, 0.005) {
+			s.view, s.viewVel = target, 0
+		}
+	}
+	if s.view != target {
+		c.AnimationFrame()
+	}
+	return s.view
 }
 
 // The return's last portion hands the desktop rendering back to the field's

@@ -1,3 +1,9 @@
+### 0.1.1
+
+Fixes the return-to-home shrink animation occasionally disappearing in fullscreen.
+
+- **Return animation:** In a large or fullscreen window, rebuilding Home on the first return frame could take longer than the animation itself, so the animation was swallowed and Home simply flashed in. The animation clock now starts only after the first frame is presented, each frame advances by a capped amount, and Home is pre-warmed, so the shrink animation plays in full every time.
+
 ### 0.1.0
 
 Astera's first public release. A modified version of Incipit (AGPL-3.0), written for whitespace.

@@ -146,6 +146,15 @@ type State struct {
 	lane        laneState
 	onDesk      bool
 	view        float32
+	// viewVel, viewLast and viewTarget are the scene spring's own
+	// clock (scene.go viewAt): velocity, the last frame it stepped
+	// on, and where it is headed. viewHolding is true for the one
+	// frame a fresh transition stands still while the field builds
+	// beneath the veil, before the clock starts.
+	viewVel     float64
+	viewLast    time.Time
+	viewTarget  float32
+	viewHolding bool
 	textFocused bool
 }
 

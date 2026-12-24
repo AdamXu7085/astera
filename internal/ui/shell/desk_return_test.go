@@ -145,7 +145,7 @@ func TestDeskOpeningAndReturnHaveMatchingProgress(t *testing.T) {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
 			state := New()
 			state.Open = []Page{{ID: "1", Column: "1", Title: "Document"}}
-			tester := ui.NewTester(func(c *ui.Context) { state.viewAt(ui.Box(c).Key("scene"), float32(w), true) }, w, 850)
+			tester := ui.NewTester(func(c *ui.Context) { state.viewAt(c, float32(w), true) }, w, 850)
 			tester.Frame()
 			state.ShowDesk()
 			tester.Frame()
@@ -171,5 +171,41 @@ func TestDeskOpeningAndReturnHaveMatchingProgress(t *testing.T) {
 				t.Fatal("return did not settle")
 			}
 		})
+	}
+}
+
+// A fullscreen return whose first frames take longer than the whole
+// scene spring to build and present must not flash straight home:
+// the clock starts after the holding frame and one frame advances
+// at most viewFrameMax, however long it took.
+func TestDeskReturnLongFirstFrameDoesNotSkipAnimation(t *testing.T) {
+	state, lib := libraryState()
+	lib.desk = state
+	state.ShowField()
+	tester := ui.NewTester(state.View, 3008, 1692)
+	settle(tester)
+	if err := tester.Click("Chapter"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tester)
+	if state.view != 1 {
+		t.Fatalf("desk did not settle open: %v", state.view)
+	}
+	state.returnToField()
+	tester.Frame() // holding frame: field builds beneath the veil
+	if state.view != 1 {
+		t.Fatalf("return moved on its holding frame: %v", state.view)
+	}
+	tester.Advance(600 * time.Millisecond) // the slow fullscreen frame
+	tester.Frame()
+	if state.view <= 0.85 || state.view >= 1 {
+		t.Fatalf("long first frame swallowed the shrink: %v", state.view)
+	}
+	settle(tester)
+	if state.view != 0 {
+		t.Fatalf("return did not settle after long frame: %v", state.view)
+	}
+	if _, ok := tester.Find("Chapter"); !ok {
+		t.Fatal("source card did not return")
 	}
 }

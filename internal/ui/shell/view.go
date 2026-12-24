@@ -40,9 +40,12 @@ func (s *State) View(c *ui.Context) {
 	animate := s.animate(c)
 	s.deskEscape(c)
 	s.field.drag, s.field.dragNext = s.field.dragNext, nil
-	at := s.viewAt(root, w, animate)
+	at := s.viewAt(c, w, animate)
 	root.Children(func() {
-		hidden := at >= 0.999
+		// On a fresh return's holding frame the field builds beneath
+		// the opaque veil, warming its cards before the shrink
+		// starts, instead of rebuilding mid-flight (scene.go viewAt).
+		hidden := at >= 0.999 && !s.viewHolding
 		fieldAnimate := animate && !s.field.hidden
 		look := buildStage(w, h, at, stageRect{W: w, H: h}, aside).Field
 		s.fieldView(c, semantic, look, s.laneRoom(), w-2*s.laneRoom(), h, hidden, fieldAnimate)

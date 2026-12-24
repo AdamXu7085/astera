@@ -2,7 +2,7 @@
   "name": "Astera",
   "slug": "astera",
   "identifier": "com.adamxu.astera",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "main": "./cmd/astera",
   "out": "dist",
   "i18n": {
