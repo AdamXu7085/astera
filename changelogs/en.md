@@ -1,3 +1,10 @@
+### 0.2.0
+
+Astera can now update itself.
+
+- **Automatic updates:** From 0.2.0, new versions download silently in the background and are signature-verified; a restart finishes the install, with no need to download from GitHub again. Update packages are installed only when their signature checks out. Version 0.1.x has no update feed, so install 0.2.0 manually once; after that, updates are automatic.
+- **Settings wording:** Builds without automatic updates enabled no longer misreport themselves as development builds.
+
 ### 0.1.1
 
 Fixes the return-to-home shrink animation occasionally disappearing in fullscreen.

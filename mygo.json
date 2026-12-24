@@ -2,12 +2,26 @@
   "name": "Astera",
   "slug": "astera",
   "identifier": "com.adamxu.astera",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "main": "./cmd/astera",
   "out": "dist",
   "i18n": {
     "dir": "locales",
     "source": "en"
+  },
+  "macos": {
+    "icon": "assets/Astera.icon",
+    "minimumSystemVersion": "15.0",
+    "signingIdentity": "Developer ID Application: Adam Xu (X5RANUT92M)",
+    "infoPlist": {
+      "CFBundleIconName": "Astera",
+      "CFBundleIconFile": "Astera"
+    },
+    "notarize": { "keychainProfile": "astera-notary" }
+  },
+  "updates": {
+    "publicKey": "C3pC4IkXhvyYSXiREVT0tnlc7lyjTYIW8fCdCxYmmwI=",
+    "github": "AdamXu7085/astera"
   },
   "copyright": "Copyright © 2026 Yu (Caelyreth)",
   "license": "AGPL-3.0-only"

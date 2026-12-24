@@ -26,7 +26,7 @@ Astera 是一款安静、本地优先的 Markdown 写作应用。它不催促你
 
 ## 安装
 
-macOS 版将以签名并公证的 zip 发布在 GitHub Releases，下载后解压，把 Astera.app 拖入「应用程序」即可。需要 macOS 15 或更新版本。版本 0.1.1，Bundle ID `com.adamxu.astera`，Universal 二进制（Apple Silicon 与 Intel）。
+macOS 版以签名并公证的安装包发布在 GitHub Releases，下载后把 Astera.app 拖入「应用程序」即可。需要 macOS 15 或更新版本。版本 0.2.0，Bundle ID `com.adamxu.astera`，Universal 二进制（Apple Silicon 与 Intel）。0.2.0 起支持应用内自动更新：新版本在后台静默下载、验签，重启即可完成安装（0.1.x 需手动安装一次 0.2.0）。
 
 ## 笔记本与备份
 
@@ -78,7 +78,7 @@ The icon is the letter "a" drawn by a star's orbit: a perspective track, long on
 
 ## Install
 
-The macOS build will be published on GitHub Releases as a signed, notarized zip. Unzip and drag Astera.app into Applications. Requires macOS 15 or later. Version 0.1.1, bundle ID `com.adamxu.astera`, universal binary (Apple Silicon and Intel).
+The macOS build is published on GitHub Releases as a signed, notarized installer. Drag Astera.app into Applications. Requires macOS 15 or later. Version 0.2.0, bundle ID `com.adamxu.astera`, universal binary (Apple Silicon and Intel). From 0.2.0, Astera updates itself in-app: new versions download and verify silently in the background, and a restart finishes the install (0.1.x users install 0.2.0 manually once).
 
 ## Notebook and backups
 

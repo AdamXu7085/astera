@@ -977,7 +977,7 @@
   "updatesChannelDescription": "选择预览版可在正式版发布前抢先体验最新改进。",
   "updatesChannelRelease": "正式版",
   "updatesChannelPrerelease": "预览版",
-  "updatesUnavailableDev": "开发版默认关闭自动更新。",
+  "updatesUnavailableDev": "此构建未启用自动更新。",
   "updatesUnavailableTranslocated": "请将 Astera 移至“应用程序”文件夹以启用自动更新。",
   "updatesUnavailableReadOnly": "无法从只读磁盘或宗卷中更新 Astera。",
   "updatesUnavailableUnconfigured": "此构建未配置更新源。",
