@@ -31,8 +31,8 @@ func TestDuplicateUndoesIntoTheTrash(t *testing.T) {
 }
 
 // A column's head rests dimmed with the pointer away, whole with it on
-// the column, and keeps out of the way while the writer writes, coming
-// back a moment after.
+// the column, and keeps out of the way once the writer writes, however
+// long the pause, until the pointer comes to the window's top line.
 func TestTheDeskHeadRestsDimmedAndKeepsAwayWhileWriting(t *testing.T) {
 	state := New()
 	var wrote time.Time
@@ -40,7 +40,7 @@ func TestTheDeskHeadRestsDimmedAndKeepsAwayWhileWriting(t *testing.T) {
 	var shown float32
 	tester := ui.NewTester(func(c *ui.Context) {
 		col := ui.Column(c).Key("column").Label("Column").Size(200, 200)
-		shown = state.headShown(c, col)
+		shown = state.headShown(c, col, true)
 	}, 300, 300)
 	tester.Frame()
 	if shown != headRest {
@@ -58,10 +58,21 @@ func TestTheDeskHeadRestsDimmedAndKeepsAwayWhileWriting(t *testing.T) {
 	if shown != 0 {
 		t.Fatalf("While writing, the head should keep away, not show %v.", shown)
 	}
-	tester.Advance(headQuiet + 50*time.Millisecond)
+	tester.Advance(10 * time.Second)
+	tester.Frame()
+	if shown != 0 {
+		t.Fatalf("However long the pause, the head should stay away, not show %v.", shown)
+	}
+	state.desk.pointerOver = true
+	state.desk.pointer.Y = 0
 	tester.Frame()
 	if shown != 1 {
-		t.Fatalf("A moment after writing, the head should come back, not show %v.", shown)
+		t.Fatalf("At the window's top line, the head should come back, not show %v.", shown)
+	}
+	state.desk.pointer.Y = 100
+	tester.Frame()
+	if shown != 0 {
+		t.Fatalf("Away from the top line, the head should go again, not show %v.", shown)
 	}
 }
 

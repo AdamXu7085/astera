@@ -7,11 +7,13 @@ on:
       - "go.mod"
       - "go.sum"
       - "locales/*.json"
-      - "assets/profile.icon/Assets/profile.svg"
+      - "assets/*.svg"
+      - "assets/Astera.icon/**"
+      - "mygo.json"
       - "internal/text/wordseg/cjk_dictionary.bin"
       - "internal/ui/theme/fonts/**"
       - "internal/ui/components/icons/*.svg"
-      - "internal/ui/components/stamp.kage"
+      - "internal/ui/components/pen.kage"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 
