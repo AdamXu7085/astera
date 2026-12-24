@@ -66,6 +66,12 @@ func (s *State) escapeField() {
 // parent page (fieldUp).
 func (s *State) escapeBack() {
 	if !s.canGo(-1) {
+		// The parent replaces this place in the history, rather than
+		// standing after it: noted as a new place, it would leave this
+		// one behind it, and the next Escape would walk back down.
+		if h := &s.field.history; h.at == 0 && len(h.visits) == 1 {
+			h.visits, h.at = nil, -1
+		}
 		s.fieldUp()
 		return
 	}

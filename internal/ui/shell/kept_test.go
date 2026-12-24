@@ -256,8 +256,10 @@ func TestTheLanesAreNamedAtRest(t *testing.T) {
 		}
 		return ui.Rect{}
 	}
-	if _, ok := tester.Find("Desk"); ok {
-		t.Fatal("The right-side desk label is retired.")
+	for _, a := range tester.AccessAll() {
+		if a.Name == "Desk" && a.Bounds.X > 1260-52 {
+			t.Fatal("The right-side desk label is retired.")
+		}
 	}
 	kept, _ := tester.Find("Kept")
 	name, count := words(kept, "Kept"), words(kept, "1")

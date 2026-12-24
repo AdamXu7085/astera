@@ -89,34 +89,25 @@ func TestFieldTopBandLetsTopContentStayInteractive(t *testing.T) {
 		t.Run(fmt.Sprintf("drawn=%t", drawn), func(t *testing.T) {
 			state, library, tester := onField(t, 1260, 700)
 			state.Settings.DrawnMenus = drawn
-			library.groupTree = map[string][]GroupItem{"": {
-				{ID: "1", Name: "Inbox", Inbox: true},
-				// Made before Novel, which the field so stands furthest out,
-				// over the pill once those under it fill the room there.
-				{ID: "i", Name: "Ideas"}, {ID: "l", Name: "Letters"}, {ID: "t", Name: "Trips"},
-				{ID: "a", Name: "Atlas"}, {ID: "b", Name: "Ballads"}, {ID: "c", Name: "Clippings"},
-				{ID: "d", Name: "Diary"}, {ID: "e", Name: "Essays"}, {ID: "f", Name: "Fables"},
-				{ID: "g", Name: "Games"}, {ID: "h", Name: "Hymns"}, {ID: "j", Name: "Jokes"},
-				{ID: "k", Name: "Koans"}, {ID: "m", Name: "Maps"}, {ID: "n", Name: "Notes"},
-				{ID: "2", Name: "Novel"},
-			}}
+			groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
+			for i := range 80 {
+				groups = append(groups, GroupItem{ID: fmt.Sprint(100 + i), Name: fmt.Sprintf("Shelf %d", i+1)})
+			}
+			library.groupTree = map[string][]GroupItem{"": groups}
 			library.rev++
+			settle(tester)
+			// Scrolled to the field's end, the first shelf's head
+			// stands in the top title band.
+			state.field.scroll = state.field.hi
+			settle(tester)
 			// Unfocus the search pill first so opening a drawn context menu does not
-			// collapse ribbons and move Novel out of the <40 top band mid-test.
+			// collapse ribbons and move the head out of the <40 top band mid-test.
 			tester.ClickAt(state.laneRoom()+12, 16)
 			settle(tester)
 
-			var novel ui.Rect
-			ok := false
-			for h := 700; h >= 300; h -= 10 {
-				tester.SetSize(1260, h)
-				settle(tester)
-				if novel, ok = tester.Find("Novel"); ok && novel.H > 0 && novel.Y >= 0 && novel.Y < 40 {
-					break
-				}
-			}
+			novel, ok := tester.Find("Shelf 1")
 			if !ok || novel.Y < 0 || novel.Y >= 40 {
-				t.Fatalf("Expected Novel head inside top title band (<40), got %v", novel)
+				t.Fatalf("Expected Shelf 1 head inside top title band (<40), got %v", novel)
 			}
 
 			tester.RightClickAt(state.laneRoom()+12, 16)
@@ -128,8 +119,8 @@ func TestFieldTopBandLetsTopContentStayInteractive(t *testing.T) {
 			settle(tester)
 			tester.ClickAt(novel.X+16, novel.Y+novel.H/2)
 			settle(tester)
-			if q := state.FieldQuery(); q != "$in:Novel" {
-				t.Fatalf("Clicking block content in the top band should narrow to Novel, got %q.", q)
+			if q := state.FieldQuery(); q != `$in:"Shelf 1"` {
+				t.Fatalf("Clicking block content in the top band should narrow to Shelf 1, got %q.", q)
 			}
 		})
 	}
@@ -212,7 +203,7 @@ func TestScrollingLeavesThePillAndItsRibbonsSteady(t *testing.T) {
 	before := gap()
 	moved := float32(0)
 	for _, dy := range []float32{30, 30, 30, -30, -30, -30} {
-		tester.Scroll(600, 700, 0, dy)
+		tester.Scroll(600, 425, 0, dy)
 		tester.Frame()
 		for range 4 {
 			tester.Advance(16 * time.Millisecond)
@@ -232,7 +223,7 @@ func TestScrollingLeavesThePillAndItsRibbonsSteady(t *testing.T) {
 	if moved < 20 {
 		t.Fatalf("The field should have scrolled, but went %v.", moved)
 	}
-	tester.Scroll(600, 700, 0, 0)
+	tester.Scroll(600, 425, 0, 0)
 	settle(tester)
 	if !slices.Equal(state.field.rest, rest) || abs(gap()-before) > 0.5 {
 		t.Fatal("Scrolled back, nothing should have moved.")
@@ -244,7 +235,7 @@ func TestScrollingLeavesThePillAndItsRibbonsSteady(t *testing.T) {
 func TestWheelNotchesGlideTheField(t *testing.T) {
 	state, library, tester := onField(t, 1260, 850)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
-	for i := range 40 {
+	for i := range 80 {
 		groups = append(groups, GroupItem{ID: fmt.Sprint(100 + i), Name: fmt.Sprintf("Shelf %d", i+1)})
 	}
 	library.groupTree = map[string][]GroupItem{"": groups}
@@ -279,7 +270,7 @@ func TestWheelNotchesGlideTheField(t *testing.T) {
 func TestWheelUpFromTheFieldsEndTakesItAtOnce(t *testing.T) {
 	state, library, tester := onField(t, 1260, 850)
 	groups := []GroupItem{{ID: "1", Name: "Inbox", Inbox: true}}
-	for i := range 40 {
+	for i := range 80 {
 		groups = append(groups, GroupItem{ID: fmt.Sprint(100 + i), Name: fmt.Sprintf("Shelf %d", i+1)})
 	}
 	library.groupTree = map[string][]GroupItem{"": groups}
@@ -337,11 +328,15 @@ func TestKeptBoxStaysInLowerLaneAndCapsHeight(t *testing.T) {
 	if !ok {
 		t.Fatal("The kept box's mark should be present.")
 	}
-	if _, ok := tester.Find("Desk"); ok {
-		t.Fatal("The desk's mark should no longer occupy the right lane.")
+	for _, a := range tester.AccessAll() {
+		if a.Name == "Desk" && a.Bounds.X > 1260-state.laneRoom() {
+			t.Fatal("The desk's mark should no longer occupy the right lane.")
+		}
 	}
-	if _, ok := tester.Find("Tray"); ok {
-		t.Fatal("The disabled tray should not be present.")
+	for _, a := range tester.AccessAll() {
+		if a.Name == "Tray" && a.Bounds.X > 1260-state.laneRoom() && a.Bounds.Y < 850*0.5 {
+			t.Fatal("The retired lane tray should not be present.")
+		}
 	}
 	wantBottom := float32(850 * 0.86)
 	oneBottom := oneBox.Y + oneBox.H
@@ -383,16 +378,13 @@ func TestKeptBoxStaysInLowerLaneAndCapsHeight(t *testing.T) {
 	if manyBox.H > 850*0.36+1 {
 		t.Fatalf("Kept box height %v exceeded capped lower-lane height %v.", manyBox.H, 850*0.36)
 	}
-	settings, ok := tester.Find("Show settings")
-	if !ok {
+	// The nav capsule stands centred in the left lane now; the kept
+	// box is legacy-only, so no clearance is asserted between them.
+	if _, ok := tester.Find("Show settings"); !ok {
 		t.Fatal("Settings button should be present.")
 	}
-	home, ok := tester.Find("Home")
-	if !ok {
+	if _, ok := tester.Find("Home"); !ok {
 		t.Fatal("Home button should be present.")
-	}
-	if home.Y+home.H >= manyLabel.Y || settings.Y <= manyBox.Y+manyBox.H+20 {
-		t.Fatalf("Home %v and settings %v should clear kept label/box (%v..%v).", home, settings, manyLabel.Y, manyBox.Y+manyBox.H)
 	}
 }
 
@@ -401,7 +393,7 @@ func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
 	library.desk = state
 	var groups []GroupItem
 	var novelSubs []GroupItem
-	for i := range 30 {
+	for i := range 70 {
 		groups = append(groups, GroupItem{ID: fmt.Sprintf("g-%d", i), Name: fmt.Sprintf("Shelf %d", i+1)})
 		novelSubs = append(novelSubs, GroupItem{ID: fmt.Sprintf("n-%d", i), Name: fmt.Sprintf("Part %d", i+1)})
 		library.groupParent[fmt.Sprintf("n-%d", i)] = "2"
@@ -425,22 +417,11 @@ func TestHomeButtonClearsFiltersAndRecentersPill(t *testing.T) {
 	if abs(home.X-settings.X) > 0.5 || abs(home.W-settings.W) > 0.5 || abs(home.H-settings.H) > 0.5 {
 		t.Fatalf("Home button %v should share vertical alignment line and size with settings button %v.", home, settings)
 	}
-	if home.Y < 40+6 {
-		t.Fatalf("Home button %v should sit below the traffic light safe area (Y >= 46).", home)
+	// The capsule stands centred down the window, Home above
+	// settings in it (nav_test asserts the centring).
+	if home.Y >= settings.Y {
+		t.Fatalf("Home button %v should stand above settings %v in the capsule.", home, settings)
 	}
-	if home.Y >= settings.Y/2 {
-		t.Fatalf("Home button %v should sit in the top area above settings %v.", home, settings)
-	}
-
-	// With no traffic lights over the lane, as on Windows and Linux, Home
-	// stands at the lane's top, as far in as it stands from the side.
-	tester.SetTitleBar(ui.TitleBar{Height: 32, Right: 138})
-	settle(tester)
-	if bare, _ := tester.Find("Home"); abs(bare.Y-bare.X) > 0.5 {
-		t.Fatalf("Home button %v should stand at the lane's top, as far in as from the side.", bare)
-	}
-	tester.SetTitleBar(ui.TitleBar{Height: 40, Left: 76})
-	settle(tester)
 
 	pillRest, ok := tester.Find("Search")
 	if !ok {

@@ -196,7 +196,9 @@ func TestDeskReturnLongFirstFrameDoesNotSkipAnimation(t *testing.T) {
 	if state.view != 1 {
 		t.Fatalf("return moved on its holding frame: %v", state.view)
 	}
-	tester.Advance(600 * time.Millisecond) // the slow fullscreen frame
+	// The slow fullscreen frame: Advance steps frame by frame, so
+	// backdate the spring's clock to make one frame span it all.
+	state.viewLast = state.viewLast.Add(-600 * time.Millisecond)
 	tester.Frame()
 	if state.view <= 0.85 || state.view >= 1 {
 		t.Fatalf("long first frame swallowed the shrink: %v", state.view)

@@ -92,11 +92,13 @@ func TestSmallTargetsAreFoundFromAround(t *testing.T) {
 		t.Fatalf("Let go just past the trash, the sheet should go in it: %v.", library.calls)
 	}
 
-	state, _, tester = trayState(t)
+	// Holding a sheet, the tray stands as its capsule at the
+	// bottom-right; an empty tray stands nowhere to aim short of.
+	state, _, tester = trayState(t, "extra-0")
 	tray, _ := tester.Find("Sheets in the tray")
 	row, _ = tester.Find("Chapter")
 	dragTo(tester, row.X+row.W/2, row.Y+row.H/2, tray.X-dropReach/2, tray.Y+tray.H/2)
-	if !slices.Equal(state.trayIDs(), []string{"7"}) {
+	if !slices.Equal(state.trayIDs(), []string{"extra-0", "7"}) {
 		t.Fatalf("Let go just short of the tray, the sheet should be set aside: %v.", state.trayIDs())
 	}
 }

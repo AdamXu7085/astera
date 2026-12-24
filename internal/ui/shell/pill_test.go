@@ -549,7 +549,7 @@ func TestTheStatsAreNeverCutInANarrowWindow(t *testing.T) {
 // opening again as the place it goes to asks for it.
 func TestPressingTheLaneLeavesThePillOpen(t *testing.T) {
 	state, _, tester := settingsState(t)
-	for _, label := range []string{"Show settings", "Hide settings", "Show Trash", "Leave Trash", "View as List", "Home"} {
+	for _, label := range []string{"Show settings", "Show settings", "Home", "Show Trash", "Show Trash", "Home", "View as List", "Home"} {
 		if err := tester.Click("Search"); err != nil {
 			t.Fatal(err)
 		}

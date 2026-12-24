@@ -372,13 +372,18 @@ func TestATruncatedCardStillExpandsItsNewSheetArea(t *testing.T) {
 		t.Fatalf("the truncated card should stand taller expanded: rest %v, grown %v", rest, grown)
 	}
 	// Pressing the area below the more row makes the sheet in Novel.
-	var frame stageFrame
-	for _, fr := range state.field.rest {
-		if fr.ID == "group:2" {
-			frame = fr
+	// The area is found by its access element: stage frames stand in
+	// horizon-relative coordinates, not screen ones.
+	area := ui.Rect{}
+	for _, a := range tester.AccessAll() {
+		if a.Name == "New sheet" && abs(a.Bounds.X-head.X) < 1 {
+			area = a.Bounds
 		}
 	}
-	tester.ClickAt(frame.Rect.X+frame.Rect.W/2, frame.Rect.Y+frame.Rect.H-24)
+	if area.W == 0 {
+		t.Fatal("the expanded new-sheet area should stand on screen")
+	}
+	tester.ClickAt(area.X+area.W/2, area.Y+area.H/2)
 	settle(tester)
 	made := false
 	for _, call := range library.calls {

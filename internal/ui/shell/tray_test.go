@@ -20,7 +20,7 @@ func trayState(t *testing.T, held ...string) (*State, *fakeLibrary, *ui.Tester) 
 	library.extraSheets = 2
 	state.ShowField()
 	state.SetFieldQuery("$in:Novel")
-	tester := ui.NewTester(legacyShelfView(state), 1260, 850)
+	tester := ui.NewTester(state.View, 1260, 850)
 	settle(tester)
 	state.toTray(held)
 	settle(tester)
@@ -43,7 +43,7 @@ func dragTo(tester *ui.Tester, x, y, tx, ty float32) {
 // drawOut moves the pointer onto the tray's edge, drawing it out.
 func drawOut(tester *ui.Tester) {
 	tray, _ := tester.Find("Sheets in the tray")
-	tester.Move(tray.X+tray.W-4, tray.Y+tray.H/2)
+	tester.Move(tray.X+tray.W/2, tray.Y+tray.H/2)
 	settle(tester)
 }
 
@@ -52,11 +52,23 @@ func drawOut(tester *ui.Tester) {
 // leaves the field for it, filed where it was all the while.
 func TestTheTraySetsASheetAside(t *testing.T) {
 	state, library, tester := trayState(t)
-	tray, ok := tester.Find("Sheets in the tray")
-	if !ok || tray.W > state.laneShown()+1 || tray.Y < state.lane.preview.Y+state.lane.preview.H {
-		t.Fatalf("The tray should rest under the desk, its edge showing, but it is at %v.", tray)
+	if _, ok := tester.Find("Sheets in the tray"); ok {
+		t.Fatal("Empty and carrying nothing, the tray should not stand.")
 	}
-	dragOnto(t, tester, "Chapter", "Sheets in the tray")
+	row, _ := tester.Find("Chapter")
+	tester.Press(row.X+row.W/2, row.Y+row.H/2)
+	for i := 1; i <= 10; i++ {
+		f := float32(i) / 10
+		tester.Move(row.X+row.W/2+(1100-row.X-row.W/2)*f, row.Y+row.H/2+(780-row.Y-row.H/2)*f)
+		tester.Frame()
+	}
+	settle(tester)
+	tray, ok := tester.Find("Sheets in the tray")
+	if !ok {
+		t.Fatal("Carrying a sheet, the tray shelf should rise at the bottom-right.")
+	}
+	tester.Release(tray.X+tray.W/2, tray.Y+tray.H/2)
+	settle(tester)
 	if !slices.Equal(state.trayIDs(), []string{"7"}) {
 		t.Fatalf("The tray should hold the sheet dropped on it, but it holds %v.", state.trayIDs())
 	}
@@ -67,8 +79,8 @@ func TestTheTraySetsASheetAside(t *testing.T) {
 		t.Fatal("A sheet set aside should stay filed where it was.")
 	}
 	drawOut(tester)
-	if out, _ := tester.Find("Sheets in the tray"); out.W < state.lane.preview.W-24 {
-		t.Fatalf("Drawn out, the tray should be as wide as the desk, but it is %v.", out)
+	if out, _ := tester.Find("Sheets in the tray"); out.W < 300 {
+		t.Fatalf("Drawn out, the tray should open into its shelf, but it is %v.", out)
 	}
 }
 
@@ -91,11 +103,13 @@ func TestWhatIsDraggedOutOfTheTrayGoesOnlyWhereItIsTaken(t *testing.T) {
 	if slices.ContainsFunc(library.calls, func(c string) bool { return c == "move extra-1 to 3" || c == "move extra-1 to 2" }) {
 		t.Fatal("A sheet let go where nothing takes it should not be filed.")
 	}
-	tray, _ := tester.Find("Sheets in the tray")
-	arc, _ := tester.Find("Arc")
-	dragTo(tester, tray.X+tray.W-4, tray.Y+4, arc.X+arc.W/2, arc.Y+arc.H/2)
-	if !slices.Contains(library.calls, "move 7 to 3") || len(state.trayIDs()) != 0 {
-		t.Fatalf("The tray dragged whole should file all it holds and be empty: %v, %v.", library.calls, state.trayIDs())
+	drawOut(tester)
+	if !state.trayPickRow("extra-1", ui.Cmd) || !state.trayPickRow("7", ui.Cmd) {
+		t.Fatal("Cmd-clicks in the tray should select, not open.")
+	}
+	dragOnto(t, tester, "Sheet 2", "Arc")
+	if !slices.Contains(library.calls, "move extra-1 to 3") || !slices.Contains(library.calls, "move 7 to 3") || len(state.trayIDs()) != 0 {
+		t.Fatalf("The selection dragged out should file all it holds and be empty: %v, %v.", library.calls, state.trayIDs())
 	}
 }
 
@@ -116,9 +130,8 @@ func TestAGroupRowTakesWhatIsDroppedOnIt(t *testing.T) {
 // in front, the field staying in front.
 func TestTheDeskOpensWhatTheTrayHolds(t *testing.T) {
 	state, library, tester := trayState(t, "7")
-	tray, _ := tester.Find("Sheets in the tray")
-	desk := state.lane.preview
-	dragTo(tester, tray.X+tray.W-4, tray.Y+4, desk.X+8, desk.Y+desk.H/2)
+	drawOut(tester)
+	dragOnto(t, tester, "Chapter", "Desk")
 	if !slices.Contains(library.calls, "open alongside 7") || len(state.trayIDs()) != 0 {
 		t.Fatalf("The desk should open what the tray held: %v, %v.", library.calls, state.trayIDs())
 	}
@@ -131,8 +144,9 @@ func TestTheDeskOpensWhatTheTrayHolds(t *testing.T) {
 // where they were, unmoved.
 func TestTheTrayMenuActsOnAllItHolds(t *testing.T) {
 	state, library, tester := trayState(t, "extra-0", "extra-1")
-	tray, _ := tester.Find("Sheets in the tray")
-	tester.RightClickAt(tray.X+tray.W-4, tray.Y+4)
+	if err := tester.RightClick("Sheets in the tray"); err != nil {
+		t.Fatal(err)
+	}
 	for _, want := range []string{"Open 2 Sheets", "Move 2 Sheets to Trash", "Empty Tray"} {
 		if !slices.Contains(tester.Menu(), want) {
 			t.Fatalf("The tray's menu %v lacks %q.", tester.Menu(), want)

@@ -159,7 +159,7 @@ func (s *State) selectionActions() []fieldAction {
 			s.moveObjects(s.field.picked, group)
 			done()
 		}, s.pickedOf("group:")...)},
-		fieldAction{id: "trash-picked", label: locales.MoveToTrash(), icon: components.IconTrash, danger: true, run: s.trashPicked},
+		fieldAction{id: "trash-picked", label: locales.MoveToTrash(), icon: components.IconTrash, run: s.trashPicked},
 	)
 	return out
 }

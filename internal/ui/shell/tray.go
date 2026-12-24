@@ -427,7 +427,17 @@ func (s *State) trayDockView(c *ui.Context, semantic theme.Theme, w, h float32, 
 	rise := (1 - min(max(shown, 0), 1)) * 24 * k
 	lift := components.LiftHoverHeld(box, animate, openTo > 0 && over)
 	overDrop, dropped, droppedOK := dragOn(box, takes{sheets: true})
-	lit := map[bool]float32{true: 1}[overDrop]
+	// The capsule is a small target: a drag let go just short of
+	// it still reaches it, as at the desk and the trash.
+	zone, near, fromNear, droppedNear := s.reachFor(c, "tray-reach", takes{sheets: true})
+	if zone.Valid() {
+		reach := dropReach * k
+		zone.Left(g.x - reach).Top(g.y - reach).Size(g.w+2*reach, g.h+2*reach)
+	}
+	if droppedNear && !droppedOK {
+		dropped, droppedOK = fromNear, true
+	}
+	lit := map[bool]float32{true: 1}[overDrop || near]
 	if animate {
 		lit = components.Follow(box, "tray-lit", lit, components.MotionQuick)
 	}

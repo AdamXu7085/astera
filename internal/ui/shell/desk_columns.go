@@ -39,7 +39,7 @@ func (s *State) keepDesk() {
 		s.desk.at = ""
 		if front != "" {
 			key := deskColumn{column: front}.key()
-			if s.desk.built && s.columnIndex(key) < 0 {
+			if s.desk.built && s.columnIndex(key) < 0 && s.desk.alongside == 0 {
 				s.ShowDesk()
 			}
 			s.bringInView(key, s.desk.viewport.W == 0)
@@ -48,6 +48,9 @@ func (s *State) keepDesk() {
 	}
 	s.desk.front = front
 	s.desk.built = true
+	if s.desk.alongside > 0 {
+		s.desk.alongside--
+	}
 }
 
 // CloseColumn closes a column, and its sheet with its last: where it was

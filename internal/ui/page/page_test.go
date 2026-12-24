@@ -526,6 +526,7 @@ func TestThemeTransitionDoesNotRelayout(t *testing.T) {
 	el := newElement(t)
 	el.Editor.Do(vocab.Paste{Text: "# Title\n\nPlain *emph* **strong** `code` #tag and $x+1$.\n"}, time.Unix(100, 0))
 	starfield := theme.DefaultSettings()
+	starfield.Appearance = theme.Starfield
 	daybreak := starfield
 	daybreak.Appearance = theme.Daybreak
 

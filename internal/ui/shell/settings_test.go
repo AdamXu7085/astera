@@ -78,7 +78,7 @@ func TestTheSettingsStandInTheField(t *testing.T) {
 		t.Fatalf("The words should narrow the sections, but the field shows %v.", got)
 	}
 	away := settings.away
-	if err := tester.Click("Hide settings"); err != nil {
+	if err := tester.Click("Home"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tester)
@@ -390,6 +390,8 @@ func TestFieldLaneControlsStayPutAcrossSettingsSubviews(t *testing.T) {
 	settings0, _ := tester.Find("Show settings")
 
 	checkSteady := func(phase string, settingsLabel string) {
+		tester.Move(700, 120)
+		settle(tester)
 		home, _ := tester.Find("Home")
 		trash, _ := tester.Find("Show Trash")
 		settings, _ := tester.Find(settingsLabel)
@@ -406,13 +408,13 @@ func TestFieldLaneControlsStayPutAcrossSettingsSubviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	settle(tester)
-	checkSteady("settings top", "Hide settings")
+	checkSteady("settings top", "Show settings")
 
 	if err := tester.Click("Appearance"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tester)
-	checkSteady("settings subview Appearance", "Hide settings")
+	checkSteady("settings subview Appearance", "Show settings")
 
 	if err := tester.Click("Remove Appearance"); err != nil {
 		t.Fatal(err)
@@ -420,7 +422,7 @@ func TestFieldLaneControlsStayPutAcrossSettingsSubviews(t *testing.T) {
 	settle(tester)
 	tester.Type("key")
 	settle(tester)
-	checkSteady("settings live search", "Hide settings")
+	checkSteady("settings live search", "Show settings")
 }
 
 // A category scrolled in and closed, and opened again, moves the pill

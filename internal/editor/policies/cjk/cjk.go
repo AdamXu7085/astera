@@ -186,7 +186,7 @@ func punctuationWidth(cells vocab.Runes, urls []span, autoEllipsis bool) vocab.R
 				continue
 			}
 		default:
-			if numericException(cells, i) || dotException(cells, i) || deferredException(cells, i) || !localCJKContext(cells, i) {
+			if numericException(cells, i) || dotException(cells, i) || dotRunException(cells, i) || deferredException(cells, i) || !localCJKContext(cells, i) {
 				continue
 			}
 		}
@@ -291,6 +291,23 @@ func dotException(cells vocab.Runes, i int) bool {
 	}
 	alnum := func(r rune) bool { return unicode.IsLetter(r) && !vocab.IsCJK(r) || unicode.IsDigit(r) }
 	return alnum(cells[i-1].R) && alnum(cells[i+1].R)
+}
+
+// dotRunException keeps a '.' that continues a dot run ASCII: after
+// "中文" the first '.' becomes '。', and the dots that follow are an
+// ellipsis in progress (gathered into "……" at three) or, with
+// auto-ellipsis off, literal dots after the fullwidth period — never
+// more fullwidth periods. The '。' before them is CJK context, so
+// without this the width rules would convert each one in turn.
+func dotRunException(cells vocab.Runes, i int) bool {
+	if cells[i].R != '.' || i == 0 {
+		return false
+	}
+	switch cells[i-1].R {
+	case '.', '。', '…':
+		return true
+	}
+	return false
 }
 
 // deferredException keeps punctuation that might start a decimal, time or

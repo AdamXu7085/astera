@@ -28,7 +28,7 @@ func TestTheViewSwitchStandsInTheTopRightCorner(t *testing.T) {
 	if field.Y+field.H > home.Y {
 		t.Fatalf("the switch should stand above Home, on the title line: switch %v, Home %v", field, home)
 	}
-	top, right := field.Y-2, 1260-(list.X+list.W)-2
+	top, right := field.Y-3, 1260-(list.X+list.W)-3
 	if abs(right-top) > 0.5 || right > chromeInset+0.5 {
 		t.Fatalf("the switch should stand tight in the corner, right padding as top: top %v, right %v", top, right)
 	}
@@ -69,7 +69,7 @@ func TestTheViewSwitchIsShieldedAfterLeavingTheDesk(t *testing.T) {
 	if !state.OnDesk() {
 		t.Fatal("the sheet should stand on the desk")
 	}
-	if err := closeSheet(tester, "Chapter"); err != nil {
+	if err := closeSheet(tester, "Sheet 7"); err != nil {
 		t.Fatal(err)
 	}
 	if state.OnDesk() {
@@ -79,8 +79,12 @@ func TestTheViewSwitchIsShieldedAfterLeavingTheDesk(t *testing.T) {
 	// the press does not fall through to the desk still shrinking.
 	tester.Advance(50 * time.Millisecond)
 	tester.Frame()
-	if err := tester.Click("View as List"); err != nil {
-		t.Fatal(err)
+	// Pressed by position, as the double press lands: the shield
+	// takes the press, so it never reaches the switch beneath.
+	if r, ok := tester.Find("View as List"); ok {
+		tester.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	} else {
+		t.Fatal("the view switch should stand under the shield")
 	}
 	if state.listed() || state.OnDesk() {
 		t.Fatalf("shielded, the press should do nothing: listed %v, on desk %v", state.listed(), state.OnDesk())

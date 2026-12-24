@@ -43,7 +43,11 @@ func (s *State) dragInput(ev ui.InputEvent) {
 // A fresh pointer press re-enables ordinary navigation.
 func (s *State) groupClicked(target ui.Element) bool {
 	clicked := target.Clicked()
-	return clicked && !s.field.dropClickBlocked
+	// A click reported while a drag still stands is the drop's own
+	// release reaching the target under it, not a press: the
+	// quarantine flag is set by the root's input observer, which
+	// runs after the target's own click in the same dispatch.
+	return clicked && !s.field.dropClickBlocked && s.field.drag == nil
 }
 
 // dragFrom makes el the source of v, dimmed in place while it is dragged

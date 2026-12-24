@@ -18,11 +18,22 @@ func TestLongPageTransitionFreezesAndResumes(t *testing.T) {
 	tt.SetScale(2)
 	tt.Frame()
 	pixels := tt.Image() // Exercise rasterization, not only view recording.
+	// Count contrast against the page ground, not darkness: the
+	// default page is light now, and a dark ground would count
+	// itself as ink.
+	ground := el.Theme.Surface.Page
+	abs := func(v int) int {
+		if v < 0 {
+			return -v
+		}
+		return v
+	}
 	ink := 0
 	for y := 0; y < pixels.Bounds().Dy(); y += 4 {
 		for x := 0; x < pixels.Bounds().Dx(); x += 4 {
 			px := pixels.RGBAAt(x, y)
-			if px.R < 120 && px.G < 120 && px.B < 120 && px.A > 200 {
+			diff := abs(int(px.R)-int(ground.R)) + abs(int(px.G)-int(ground.G)) + abs(int(px.B)-int(ground.B))
+			if px.A > 200 && diff > 60 {
 				ink++
 			}
 		}

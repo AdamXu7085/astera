@@ -77,6 +77,10 @@ type deskState struct {
 	armed    bool
 	// front is the column in front as the frame began (keepDesk).
 	front string
+	// alongside counts frames in which a sheet dropped on the desk
+	// capsule is opening alongside: its coming in front must not
+	// take the window to the desk (keepDesk).
+	alongside int
 	// bring is the key of a column to bring into view as it is built, at
 	// once with bringAtOnce (bringInView).
 	bring       string

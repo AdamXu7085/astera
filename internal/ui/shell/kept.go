@@ -157,7 +157,7 @@ func (s *State) trashButton(c *ui.Context, semantic theme.Theme, x, y, size, k, 
 	zone, near, fromNear, droppedNear := s.reachFor(c, "trash-reach", t)
 	zone.Left(x-reach).Top(y-reach).Size(size+2*reach, size+2*reach)
 	btn := laneCircleButton(c, semantic, "trash", components.IconTrash, locales.ShowTrash(), locales.Trash(), s.binding(VerbShowTrash), shown, on, size, animate)
-	if btn.Clicked() {
+	if s.groupClicked(btn) {
 		s.goTrash()
 	}
 	btn.ContextMenu(func(m *ui.Menu) {

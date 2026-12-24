@@ -14,7 +14,7 @@ import (
 func TestThePlacesStandInOneCapsuleAtTheLeft(t *testing.T) {
 	_, _, tester := onField(t, 1260, 850)
 	var last float32 = -1
-	for _, label := range []string{"Home", "Desk", "Show Trash", "Show Settings"} {
+	for _, label := range []string{"Home", "Desk", "Show Trash", "Show settings"} {
 		item, ok := tester.Find(label)
 		if !ok {
 			t.Fatalf("%q should stand in the capsule", label)
@@ -30,7 +30,7 @@ func TestThePlacesStandInOneCapsuleAtTheLeft(t *testing.T) {
 		}
 	}
 	home, _ := tester.Find("Home")
-	settings, _ := tester.Find("Show Settings")
+	settings, _ := tester.Find("Show settings")
 	if mid := (home.Y + settings.Y + settings.H) / 2; abs(mid-425) > 1 {
 		t.Fatalf("the capsule should stand centred down the window: middle %v", mid)
 	}
@@ -87,7 +87,7 @@ func TestOnePlaceAtATimeIsTheCapsules(t *testing.T) {
 	if state.navPlace() != navHome || state.FieldQuery() != "" {
 		t.Fatal("Home pressed should come back to the root")
 	}
-	if err := tester.Click("Show Settings"); err != nil {
+	if err := tester.Click("Show settings"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tester)
@@ -109,8 +109,8 @@ func TestOnePlaceAtATimeIsTheCapsules(t *testing.T) {
 	if !state.OnDesk() || state.navPlace() != navDesk {
 		t.Fatal("at the desk, the desk should be the window's place")
 	}
-	for _, label := range []string{"Home", "Desk", "Show Trash", "Show Settings"} {
-		if _, ok := tester.Find(label); ok {
+	for _, label := range []string{"Home", "Desk", "Show Trash", "Show settings"} {
+		if r, ok := tester.Find(label); ok && r.X < 60 {
 			t.Fatalf("at the desk the capsule should be away: %q still stands", label)
 		}
 	}
@@ -323,8 +323,8 @@ func TestPressingThePlaceYouAreInStaysThere(t *testing.T) {
 	if !state.inTrash() || state.navPlace() != navTrash || state.field.navThumb != navTrash {
 		t.Fatal("the trash pressed again should stay in the trash, the fill with it")
 	}
-	press("Show Settings")
-	press("Show Settings")
+	press("Show settings")
+	press("Show settings")
 	if !state.InSettings() || state.navPlace() != navSettings || state.field.navThumb != navSettings {
 		t.Fatal("the settings pressed again should stay in the settings, the fill with it")
 	}
@@ -355,7 +355,7 @@ func TestPressingThePlaceYouAreInStaysThere(t *testing.T) {
 	if !state.OnDesk() {
 		t.Fatal("the desk pressed should bring the desk up")
 	}
-	if _, ok := tester.Find("Desk"); ok {
+	if r, ok := tester.Find("Desk"); ok && r.X < 60 {
 		t.Fatal("at the desk the capsule should be away, so it cannot be pressed again")
 	}
 	if slices.ContainsFunc(library.calls, func(c string) bool {

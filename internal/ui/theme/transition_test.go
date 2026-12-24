@@ -14,6 +14,7 @@ func sameColors(a, b Theme) bool {
 func TestTransitionCarriesAChangeAndSettles(t *testing.T) {
 	t.Parallel()
 	starfield, daybreak := DefaultSettings(), DefaultSettings()
+	starfield.Appearance = Starfield
 	daybreak.Appearance = Daybreak
 	start := time.Unix(1_700_000_000, 0)
 	var colors Transition
@@ -45,6 +46,7 @@ func TestTransitionCarriesAChangeAndSettles(t *testing.T) {
 func TestReversingAChangeKeepsItsMomentum(t *testing.T) {
 	t.Parallel()
 	starfield, daybreak := DefaultSettings(), DefaultSettings()
+	starfield.Appearance = Starfield
 	daybreak.Appearance = Daybreak
 	start := time.Unix(1_700_000_000, 0)
 	var colors Transition

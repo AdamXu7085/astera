@@ -73,7 +73,7 @@ func TestDocumentWriterReceivesDefiniteViewportHeight(t *testing.T) {
 		})
 	}
 	tester := ui.NewTester(state.View, 1260, 850)
-	tester.Frame()
+	settle(tester)
 	if painted.W <= 0 || painted.H <= 0 {
 		t.Fatalf("writer paint rectangle = %#v", painted)
 	}
@@ -163,7 +163,7 @@ func TestWritingModeControlsRunTheirCallbacks(t *testing.T) {
 	var typewriter bool
 	state.Typewriter = func(on bool) { typewriter = on }
 	tester := ui.NewTester(state.View, 1260, 850)
-	tester.Frame()
+	settle(tester)
 	if _, ok := tester.Find("Typewriter"); !ok {
 		t.Fatal("missing toolbar action Typewriter")
 	}
@@ -179,7 +179,7 @@ func TestFloatingToolbarShowsLiveCommandBindingInTooltip(t *testing.T) {
 	state := openState()
 	state.Toolbar.Bindings.Typewriter = "⌥⌘T"
 	tester := ui.NewTester(state.View, 1260, 850)
-	tester.Frame()
+	settle(tester)
 	bounds, ok := tester.Find("Typewriter")
 	if !ok {
 		t.Fatal("typewriter toolbar action missing")
@@ -357,7 +357,13 @@ func TestSingleEscapeReturnsToParentFromSecondaryPages(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/search=%v", q, focusSearch), func(t *testing.T) {
 				state, _, tester := onField(t, 1260, 850)
 				state.AppSettings = &fakeSettings{tall: 40}
-				state.SetFieldQuery(q)
+				if q == "$settings $in:Appearance" {
+					state.ShowSettings()
+					settle(tester)
+					state.intoSettings("Appearance", "", stageRect{})
+				} else {
+					state.SetFieldQuery(q)
+				}
 				settle(tester)
 				if !focusSearch {
 					tester.ClickAt(1220, 800)

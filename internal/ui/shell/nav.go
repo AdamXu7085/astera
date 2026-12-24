@@ -237,7 +237,7 @@ func (s *State) deskButton(c *ui.Context, semantic theme.Theme, g navGeom, k, on
 	t := takes{sheets: true}
 	reach := dropReach * k
 	zone, near, fromNear, droppedNear := s.reachFor(c, "desk-reach", t)
-	zone.Left(g.pad - reach).Top(g.desk - reach).Size(g.item+2*reach, g.item+2*reach)
+	zone.Left(g.pad - reach).Top(g.desk-reach).Size(g.item+2*reach, g.item+2*reach)
 	hint := locales.GoToDesk()
 	if open == 0 {
 		hint = locales.NewSheetOnDesk()
@@ -245,7 +245,7 @@ func (s *State) deskButton(c *ui.Context, semantic theme.Theme, g navGeom, k, on
 	btn := laneCircleButton(c, semantic, "desk", components.IconDesk,
 		locales.Desk(), hint, "", selected, on, g.item, animate)
 	btn.Absolute().Left(g.pad).Top(g.desk)
-	if btn.Clicked() {
+	if s.groupClicked(btn) {
 		if open == 0 && s.Library != nil {
 			s.Library.NewSheet(s.CurrentGroup(), Last)
 		}
@@ -270,6 +270,9 @@ func (s *State) deskDropped(d shellDrag) {
 	if s.Library == nil {
 		return
 	}
+	// Opening alongside leaves the field in front: keepDesk must
+	// not read the new front column as a sheet just opened.
+	s.desk.alongside = 2
 	for _, id := range s.carried(d) {
 		s.Library.OpenSheet(id, true)
 	}

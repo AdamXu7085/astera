@@ -139,7 +139,7 @@ func TestTrayGeometryMorphsAnchored(t *testing.T) {
 			t.Fatalf("The tray should stay anchored at the bottom-right: %v.", g)
 		}
 	}
-	if capsule.radius != capsule.h/2 || shelf.radius >= capsule.radius || mid.w <= capsule.w || mid.w >= shelf.w {
+	if capsule.radius != capsule.h/2 || mid.radius <= min(capsule.radius, shelf.radius) || mid.radius >= max(capsule.radius, shelf.radius) || mid.w <= capsule.w || mid.w >= shelf.w {
 		t.Fatalf("Capsule, middle and shelf should morph in order: %v, %v, %v.", capsule, mid, shelf)
 	}
 }
@@ -165,7 +165,7 @@ func TestTheTrayHeaderAndCapsuleFade(t *testing.T) {
 // while the selection stands, and dragging one files them all.
 func TestTheTraySelectionDragsTogether(t *testing.T) {
 	state, library, tester := dockTrayState(t)
-	state.lane.held = []SheetItem{{ID: "7", Title: "Chapter"}, {ID: "8", Title: "Notes"}}
+	state.toTray([]string{"7", "8"})
 	settle(tester)
 	capsule, ok := tester.Find("Sheets in the tray")
 	if !ok {

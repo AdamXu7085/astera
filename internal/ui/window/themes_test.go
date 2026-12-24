@@ -43,6 +43,13 @@ func TestAppStateAppliesBuiltInAndCustomColorSchemes(t *testing.T) {
 	}
 	app.useThemes(openThemes(dir))
 
+	// The default appearance is light; go dark first so the dark
+	// scheme is the active one.
+	app.Settings.Apply(appsettings.NewAppearanceChange(appsettings.AppearanceChange{
+		Kind:  appsettings.SetTheme,
+		Theme: uint8(appsettings.Starfield),
+	}))
+
 	// Select custom dark theme through Settings.Apply.
 	app.Settings.Apply(appsettings.NewAppearanceChange(appsettings.AppearanceChange{
 		Kind:    appsettings.SetDarkTheme,
