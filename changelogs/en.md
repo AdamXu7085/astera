@@ -1,3 +1,9 @@
+### 0.2.1
+
+Fixes the Astera icon showing as a generic placeholder in the installer.
+
+- **Icon:** Astera in the dmg and zip now shows the star-trail icon correctly, before and after dragging it into Applications.
+
 ### 0.2.0
 
 Astera can now update itself.
